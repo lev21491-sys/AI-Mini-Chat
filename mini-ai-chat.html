@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Нейро — частный ИИ-чат</title>
+<style>
+:root{--bg:#faf9f5;--sb:#f3f1ea;--fg:#1f1e1d;--mut:#77756e;--card:#fff;--bd:#e6e3d8;--ac:#d97757;--hv:#ebe8dd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262624;--sb:#1f1e1d;--fg:#f0eee6;--mut:#a09d94;--card:#30302e;--bd:#42413d;--hv:#34332f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#262624;--sb:#1f1e1d;--fg:#f0eee6;--mut:#a09d94;--card:#30302e;--bd:#42413d;--hv:#34332f;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 ui-serif,Georgia,'Times New Roman',serif}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+#sb,.top,.note,.ch,.item,.new,.foot button,.chip,.lbl,#srch,.none{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+#app{height:100%;display:flex;overflow:hidden}
+#sb{width:280px;flex:none;background:var(--sb);border-right:1px solid var(--bd);display:flex;flex-direction:column;padding:14px 10px;position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .25s;z-index:20;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+.brand{display:flex;align-items:center;gap:8px;padding:2px 8px 12px;font:600 20px ui-serif,Georgia,serif}.logo{color:var(--ac);font-size:24px}.brand .ic{margin-left:auto}
+.ic{background:none;border:0;font-size:20px;padding:6px 10px;border-radius:8px;color:var(--mut)}.ic:hover{background:var(--hv)}
+.new{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);font-weight:600;color:var(--ac);font-size:15px}
+.new:hover{background:var(--hv)}
+#srch{margin:10px 0 4px;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;outline:0}
+.lbl{font-size:12px;color:var(--mut);padding:10px 10px 4px;letter-spacing:.04em}
+#list{flex:1;overflow:auto}
+.item{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;font-size:14.5px;cursor:pointer}
+.item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item:hover,.item.on{background:var(--hv)}
+.item button{background:none;border:0;color:var(--mut);opacity:.6;font-size:13px;padding:2px 6px}
+.none{color:var(--mut);font-size:13px;padding:8px 10px}
+.foot{display:flex;gap:6px;border-top:1px solid var(--bd);padding-top:10px}
+.foot button{flex:1;padding:8px;border-radius:8px;border:1px solid var(--bd);background:transparent;font-size:13px;color:var(--mut)}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:15}
+body.open #sb{transform:none}body.open #ov{display:block}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid transparent}
+#ttl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:500}
+.lock{font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px 10px}
+#sc{flex:1;overflow:auto;padding:0 16px}
+#empty{min-height:100%;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 0;gap:6px}
+#empty .big{font-size:46px;color:var(--ac);line-height:1}
+#hi{font:400 clamp(26px,6vw,38px)/1.2 ui-serif,Georgia,serif;margin:8px 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:620px}
+.chip{padding:9px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);font-size:14px}.chip:hover{background:var(--hv)}
+#log{max-width:740px;margin:0 auto;padding:10px 0 20px}
+.msg{margin:18px 0;display:flex;gap:12px}
+.msg.u{justify-content:flex-end}.msg.u{white-space:pre-wrap;word-wrap:break-word}
+.msg.u{background:var(--card);border:1px solid var(--bd);padding:10px 16px;border-radius:18px;width:fit-content;max-width:85%;margin-left:auto}
+.av{color:var(--ac);font-size:22px;line-height:1.5;flex:none}.pulse{animation:p 1s infinite}@keyframes p{50%{opacity:.25}}
+.bd{flex:1;min-width:0}.tx{white-space:pre-wrap;word-wrap:break-word}
+.act{margin-top:8px;background:none;border:0;color:var(--mut);font:13px system-ui,sans-serif;padding:2px 0}.act:hover{color:var(--fg)}
+.cb{border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-top:10px;background:#1f1e1d}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#30302e;color:#c9c6bb;font-size:12.5px}
+.ch button{background:none;border:0;color:#c9c6bb;font-size:12.5px;padding:3px 8px;border-radius:6px}.ch button:hover{background:#42413d}
+.tb.on{background:#42413d;color:#fff}
+pre{margin:0;padding:12px;overflow-x:auto;color:#ece9de;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+iframe{width:100%;height:380px;border:0;background:#fff;display:block}
+.dock{max-width:780px;width:100%;margin:0 auto;padding:6px 14px 8px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:10px 12px 8px;box-shadow:0 2px 14px rgba(0,0,0,.06)}
+.box:focus-within{border-color:var(--ac)}
+#q{width:100%;border:0;outline:0;resize:none;background:transparent;padding:4px 6px;max-height:180px;line-height:1.5}
+.bar{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.bar button{width:34px;height:34px;border-radius:50%;border:0;font:20px system-ui,sans-serif}
+#plus{background:none;color:var(--mut);border:1px solid var(--bd)!important}#plus:hover{background:var(--hv)}
+#send{background:var(--ac);color:#fff}
+.src{display:block;margin-top:8px;font:13px system-ui,sans-serif;color:var(--ac)}#web{flex-basis:100%}.foot{flex-wrap:wrap}
+.sws{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.swc{width:78px;height:62px;border:1px solid var(--bd);border-radius:12px;font:12px system-ui,sans-serif;display:flex;align-items:flex-end;padding:6px;cursor:pointer}.tm{margin-top:8px;font:600 30px system-ui,sans-serif;color:var(--ac)}
+.note{text-align:center;font-size:11.5px;color:var(--mut);padding-top:6px}
+@media (min-width:860px){#sb{position:static;transform:none}.brand .ic,#mb{display:none}#ov{display:none!important}}
+</style></head><body>
+<div id="app">
+<aside id="sb">
+ <div class="brand"><span class="logo">✦</span> Нейро <button class="ic" id="sbx" aria-label="Закрыть">✕</button></div>
+ <button class="new" id="nc">＋ Новый чат</button>
+ <input id="srch" placeholder="Поиск по чатам" autocomplete="off">
+ <div class="lbl">ЧАТЫ</div>
+ <div id="list"></div>
+ <div class="foot"><button id="web">🌐 Интернет: выкл</button><button id="th">🌓 Тема</button><button id="clr">Очистить всё</button></div>
+</aside>
+<div id="ov"></div>
+<section id="main">
+ <div class="top"><button class="ic" id="mb" aria-label="Меню">☰</button><span id="ttl">Новый чат</span><span class="lock" id="lk">🔒 локально</span></div>
+ <div id="sc">
+  <div id="empty" style="display:flex"><div class="big">✦</div><div id="hi">Чем могу помочь?</div>
+   <div class="chips" id="ch"></div></div>
+  <div id="log"></div>
+ </div>
+ <div class="dock"><div class="box">
+  <textarea id="q" rows="1" placeholder="Напиши сообщение…" autocomplete="off"></textarea>
+  <div class="bar"><button id="plus" title="Научить ИИ: запомни вопрос = ответ">＋</button><button id="send" aria-label="Отправить">↑</button></div></div>
+  <div class="note"><span id="st">обучаюсь…</span> · данные не покидают твой браузер</div></div>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const tok=s=>s.toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(Boolean).map(w=>w.slice(0,4));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+/* ---- нейросеть (softmax) с нуля ---- */
+function trainSoft(ex,EP=200){const voc=new Map();ex.forEach(e=>tok(e[0]).forEach(w=>voc.has(w)||voc.set(w,voc.size)));
+ const labs=[...new Set(ex.map(e=>e[1]))],W=labs.map(()=>new Float32Array(voc.size)),b=new Float32Array(labs.length);
+ const X=ex.map(e=>[...new Set(tok(e[0]).map(w=>voc.get(w)))]);let loss=0;
+ for(let ep=0;ep<EP;ep++){loss=0;ex.forEach((e,n)=>{const z=labs.map((_,k)=>X[n].reduce((a,i)=>a+W[k][i],b[k])),m=Math.max(...z),ee=z.map(v=>Math.exp(v-m)),S=ee.reduce((a,c)=>a+c);
+  labs.forEach((l,k)=>{const p=ee[k]/S,g=p-(l==e[1]?1:0);if(l==e[1])loss-=Math.log(p+1e-9);X[n].forEach(i=>W[k][i]-=.5*g);b[k]-=.5*g})})}
+ return{voc,labs,W,b,loss:loss/ex.length}}
+function pred(M,t){const idx=[...new Set(tok(t).map(w=>M.voc.get(w)).filter(i=>i!==undefined))];
+ const z=M.labs.map((_,k)=>idx.reduce((a,i)=>a+M.W[k][i],M.b[k])),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),S=e.reduce((a,c)=>a+c),p=e.map(v=>v/S);
+ const j=p.indexOf(Math.max(...p));return{label:M.labs[j],p:p[j],all:Object.fromEntries(M.labs.map((l,k)=>[l,p[k]])),known:idx.length}}
+/* ---- данные для обучения ---- */
+const INT=`сделай мне сайт|site
+хочу сайт для магазина|site
+создай сайт для барбершопа|site
+сгенерируй лендинг для кафе|site
+нужна страница для салона|site
+собери сайт для компании|site
+сделай сайт портфолио|site
+составь сайт для ресторана|site
+сделай сайт визитку для фотографа|site
+построй сайт для спортзала|site
+сделай одностраничник для клиники|site
+сделай сайт в тёмных тонах|site
+напиши код кнопки|code
+дай пример кода|code
+как сделать меню на html|code
+покажи код формы|code
+как сделать слайдер|code
+напиши на js счётчик|code
+css для карточек|code
+как сделать тёмную тему|code
+как сделать модальное окно|code
+код для таймера|code
+как сделать fetch запрос|code
+как работает map в js|code
+что такое git|qa
+объясни что такое dom|qa
+чем отличается flex от grid|qa
+как выложить сайт в интернет|qa
+что такое seo|qa
+как купить домен|qa
+что такое адаптивная вёрстка|qa
+с чего начать учить программирование|qa
+сколько стоит сайт|qa
+зачем нужен https|qa
+что такое react|qa
+как найти клиентов|qa
+привет как ты|greet
+салют|greet
+доброе утро|greet
+добрый вечер|greet
+здорово|greet
+приветик|greet
+как ты|how
+что нового|how
+как поживаешь|how
+ты кто|who
+представься|who
+до встречи|bye
+всего доброго|bye
+увидимся|bye
+чао|bye
+спасибо большое|thanks
+благодарю тебя|thanks
+круто спасибо|thanks
+что умеешь|help
+чем ты можешь помочь|help
+как тобой пользоваться|help
+пошути|joke
+расскажи анекдот|joke
+хочу шутку|joke
+привет|greet
+здравствуй|greet
+добрый день|greet
+хай|greet
+пока|bye
+до свидания|bye
+спасибо|thanks
+благодарю|thanks
+кто ты|who
+как тебя зовут|who
+что ты такое|who
+ты умеешь|help
+что ты можешь|help
+помощь|help
+как дела|how
+как жизнь|how
+как настроение|how
+расскажи шутку|joke
+рассмеши меня|joke
+анекдот|joke
+меня зовут|name
+я лев|name
+сделай сайт|site
+создай сайт для кафе|site
+нужен сайт визитка|site
+сделай лендинг|site
+сгенерируй страницу сайта|site
+напиши код|code
+пример кода|code
+как сделать кнопку|code
+как центрировать блок|code
+напиши функцию|code
+код для меню|code
+сделай форму на js|code
+что такое html|qa
+объясни что такое css|qa
+в чём разница|qa
+зачем нужен git|qa
+как работает домен|qa
+что значит api|qa
+почему сайт не открывается|qa
+что лучше|qa`.split('\n').map(l=>l.split('|'));
+const SITES=`пиццерия доставка пиццы|hero,services,gallery,pricing,reviews,contacts|warm
+суши роллы доставка|hero,services,gallery,pricing,faq,contacts|dark
+отель гостиница|hero,about,gallery,pricing,reviews,faq,contacts|light
+школа курсы обучение|hero,about,services,steps,pricing,reviews,faq,contacts|light
+английский язык курсы|hero,about,services,steps,pricing,reviews,contacts|light
+музыкальная школа|hero,about,services,pricing,reviews,contacts|warm
+йога студия|hero,about,services,pricing,reviews,contacts|green
+массаж спа|hero,services,pricing,gallery,reviews,contacts|pink
+ветеринарная клиника|hero,about,services,steps,reviews,contacts|green
+автомойка детейлинг|hero,services,pricing,gallery,faq,contacts|dark
+химчистка уборка клининг|hero,services,steps,pricing,faq,contacts|light
+турагентство путешествия|hero,services,gallery,reviews,faq,contacts|light
+дизайн интерьера|hero,about,gallery,steps,pricing,contacts|light
+мебель на заказ|hero,gallery,steps,pricing,reviews,contacts|warm
+свадебное агентство|hero,about,gallery,pricing,reviews,contacts|pink
+it студия разработка сайтов|hero,about,services,steps,pricing,faq,contacts|dark
+пекарня торты на заказ|hero,gallery,pricing,reviews,contacts|pink
+тату студия|hero,about,gallery,pricing,faq,contacts|dark
+аренда авто прокат|hero,services,pricing,faq,contacts|dark
+мастер маникюра|hero,gallery,pricing,reviews,contacts|pink
+репетитор|hero,about,pricing,reviews,contacts|light
+доставка воды|hero,pricing,steps,faq,contacts|light
+сайт для автомастерской|hero,services,pricing,reviews,contacts|dark
+салон красоты маникюр|hero,services,gallery,pricing,reviews,contacts|pink
+барбершоп стрижка|hero,about,services,pricing,contacts|dark
+кофейня кафе|hero,about,gallery,contacts|warm
+ресторан доставка еды|hero,services,gallery,reviews,contacts|warm
+фотограф портфолио|hero,gallery,about,contacts|light
+личный сайт визитка|hero,about,contacts|light
+магазин цветов|hero,gallery,pricing,contacts|pink
+фитнес зал тренер|hero,services,pricing,reviews,contacts|green
+строительная компания ремонт|hero,about,services,gallery,pricing,contacts|light
+юрист консультация|hero,about,services,reviews,contacts|light
+эко ферма продукты|hero,about,pricing,contacts|green
+стоматология клиника|hero,about,services,reviews,contacts|light`.split('\n').map(l=>l.split('|'));
+const KB0=[
+["что такое flexbox флекс","Flexbox — модель раскладки в одну линию: display:flex делает контейнер гибким, justify-content выравнивает по главной оси, align-items — по поперечной, gap задаёт расстояние."],
+["что такое grid сетка css","CSS Grid — двумерная сетка: display:grid; grid-template-columns:repeat(3,1fr) делает три равные колонки. Удобен для макета страницы и карточек."],
+["что такое frontend backend фронтенд бэкенд","Фронтенд — то, что видит пользователь (HTML, CSS, JS в браузере). Бэкенд — серверная часть: база данных, логика, обработка заявок."],
+["что такое json формат","JSON — текстовый формат данных вида {«имя»: «Лев», «возраст»: 20}. Его используют почти все API, а в JS он читается через JSON.parse."],
+["что такое лендинг одностраничник","Лендинг — одностраничный сайт с одной целью: получить заявку или продажу. Обычно: оффер, преимущества, цены, отзывы, форма."],
+["что такое favicon иконка вкладки","Favicon — маленькая иконка во вкладке браузера. Подключается тегом <link rel=«icon» href=«icon.png»> в <head>."],
+["семантические теги header main footer section","Семантические теги (header, nav, main, section, article, footer) описывают смысл блока. Они полезны для SEO и доступности."],
+["как ускорить сайт скорость загрузка","Сожми картинки (webp), убери лишние скрипты, включи lazy loading для изображений (loading=«lazy»), используй кэш и CDN."],
+["что такое localstorage хранилище","localStorage хранит данные прямо в браузере (до ~5 МБ) и не стирается при закрытии вкладки. Методы: setItem, getItem, removeItem."],
+["что такое событие event addeventlistener","Событие — действие пользователя (клик, ввод, прокрутка). Подписка: element.addEventListener(«click», функция)."],
+["селекторы class id css","Класс (.name) можно давать многим элементам, id (#name) — только одному на странице. Для стилей чаще используют классы."],
+["что такое box model блочная модель margin padding","Блок состоит из content, padding (внутренний отступ), border и margin (внешний отступ). box-sizing: border-box включает padding и border в ширину."],
+["position absolute relative fixed sticky","relative — сдвиг от своего места, absolute — относительно ближайшего родителя с position, fixed — к окну, sticky — липнет при прокрутке."],
+["z-index слои","z-index задаёт порядок наложения элементов. Работает только у элементов с position, отличным от static."],
+["что такое bootstrap tailwind","Bootstrap — готовые компоненты, Tailwind — набор мелких utility-классов. Сначала лучше освоить чистый CSS, потом брать их."],
+["что такое cms wordpress конструктор","CMS (например WordPress) — система управления сайтом без кода. Клиентам удобно, но для индивидуального дизайна чаще делают вручную."],
+["что такое npm node","Node.js запускает JavaScript вне браузера, npm — менеджер пакетов: npm install имя ставит библиотеку в проект."],
+["как найти клиентов фриланс заказы","Сделай 2–3 демо-сайта для реальных местных бизнесов, покажи владельцу и предложи цену. Выкладывай работы в портфолио, соцсети и на биржи фриланса."],
+["как договориться с клиентом предоплата договор","Заранее согласуй объём работ, срок и цену письменно, бери предоплату (обычно 30–50%) и фиксируй количество правок."],
+["как сделать портфолио","Выбери 3–5 лучших работ, к каждой напиши задачу и результат, добавь ссылку на демо и контакты. Размести на GitHub Pages."],
+["что такое хостинг","Хостинг — сервер, на котором лежат файлы сайта. Для статичных сайтов хватает бесплатных GitHub Pages, Netlify или Cloudflare Pages."],
+["что такое vs code редактор","VS Code — бесплатный редактор кода. Полезные расширения: Live Server (автообновление страницы) и Prettier (форматирование)."],
+["как сделать форму обратной связи заявки","Форме нужен обработчик: сервис вроде Formspree или Telegram-бот, либо свой сервер. Одним HTML и CSS заявки отправить нельзя."],
+["gap расстояние отступ между элементами","gap задаёт расстояние между элементами во flex и grid: display:flex; gap:16px — без лишних margin."],
+["что такое ошибка 404","404 — страница не найдена: неверный адрес или файл удалили. Проверь путь и регистр букв в имени файла."],
+["что такое html язык разметка","HTML — язык разметки: он задаёт структуру страницы (заголовки, абзацы, ссылки, картинки). Это скелет сайта."],
+["что такое css стили","CSS отвечает за внешний вид: цвета, шрифты, отступы, расположение. Подключается через <style> или файл .css."],
+["что такое javascript js","JavaScript делает страницу живой: клики, анимации, запросы к серверу. Работает прямо в браузере."],
+["разница flexbox grid","Flexbox раскладывает элементы в одну линию (ряд или столбец). Grid — в двумерную сетку. Меню и выравнивание — flex, карточки и макет страницы — grid."],
+["что такое git github","Git хранит историю изменений кода. GitHub — сайт для хранения репозиториев; через GitHub Pages можно бесплатно опубликовать статичный сайт."],
+["как опубликовать выложить залить разместить сайт в интернет github pages хостинг","Залей файлы в репозиторий на GitHub, в Settings → Pages выбери ветку main. Через пару минут сайт откроется по адресу вида имя.github.io/репозиторий."],
+["что такое домен","Домен — адрес сайта (например example.ru). Покупается у регистратора и привязывается к хостингу через DNS-записи."],
+["что такое api","API — способ, которым программы общаются друг с другом. Например, твой сайт отправляет запрос и получает данные в JSON."],
+["что такое dom","DOM — дерево элементов страницы, которое браузер строит из HTML. JavaScript через него находит и меняет элементы."],
+["let const var разница переменные","const — значение не переприсваивается, let — можно менять, var — старый вариант, лучше не использовать."],
+["разница == === сравнение","=== сравнивает значение и тип, == приводит типы и может дать сюрпризы (0 == '0' даст true). Почти всегда используй ===."],
+["что такое адаптивность адаптивный сайт","Адаптивный сайт подстраивается под экран телефона, планшета и ПК. Основа: meta viewport, гибкая сетка и media-запросы."],
+["что такое seo продвижение","SEO — оптимизация сайта под поисковики: понятные title и description, заголовки h1–h3, скорость, мобильная версия, полезный текст."],
+["что такое async await промис","async/await — удобная запись асинхронного кода. await ждёт результат (например fetch), не блокируя страницу."],
+["что такое react фреймворк","React — библиотека для интерфейсов из компонентов. Для начала лучше уверенно знать чистые HTML, CSS и JS."],
+["с чего начать учить веб разработку","Порядок: HTML → CSS → JavaScript → Git → адаптивная вёрстка → небольшие проекты для портфолио → потом фреймворк (React)."],
+["что такое ssl https сертификат","HTTPS шифрует связь между сайтом и посетителем. Сертификат (SSL) нужен, иначе браузер пишет «небезопасно». Обычно даётся хостингом бесплатно."],
+["почему сайт не открывается","Проверь: интернет, правильность адреса, не истёк ли домен, работает ли хостинг, нет ли ошибки в консоли браузера (F12)."],
+["что такое cors ошибка","CORS — защита браузера: сайт не может читать ответ чужого сервера, если тот не разрешил это заголовками. Решается на стороне сервера."],
+["сколько стоит сайт цена заказ","Простой сайт-визитка у начинающего разработчика обычно стоит несколько тысяч рублей; цена растёт с числом страниц, дизайном и функциями. Главное — чётко описать объём работ."]];
+const CAP=`Россия:Москва|Украина:Киев|Беларусь:Минск|Казахстан:Астана|Узбекистан:Ташкент|Грузия:Тбилиси|Армения:Ереван|Азербайджан:Баку|Молдова:Кишинёв|Латвия:Рига|Литва:Вильнюс|Эстония:Таллин|Польша:Варшава|Германия:Берлин|Франция:Париж|Италия:Рим|Испания:Мадрид|Португалия:Лиссабон|Великобритания:Лондон|Ирландия:Дублин|Нидерланды:Амстердам|Бельгия:Брюссель|Швейцария:Берн|Австрия:Вена|Чехия:Прага|Венгрия:Будапешт|Греция:Афины|Турция:Анкара|Швеция:Стокгольм|Норвегия:Осло|Финляндия:Хельсинки|Дания:Копенгаген|Китай:Пекин|Япония:Токио|Южная Корея:Сеул|Индия:Дели|Таиланд:Бангкок|Вьетнам:Ханой|Индонезия:Джакарта|Израиль:Иерусалим|Иран:Тегеран|Египет:Каир|ЮАР:Претория|Марокко:Рабат|США:Вашингтон|Канада:Оттава|Мексика:Мехико|Бразилия:Бразилиа|Аргентина:Буэнос-Айрес|Чили:Сантьяго|Австралия:Канберра|Новая Зеландия:Веллингтон|Куба:Гавана|Сербия:Белград|Болгария:София|Румыния:Бухарест|Хорватия:Загреб|Киргизия:Бишкек|Таджикистан:Душанбе|Монголия:Улан-Батор|Пакистан:Исламабад|Саудовская Аравия:Эр-Рияд|ОАЭ:Абу-Даби|Нигерия:Абуджа|Эфиопия:Аддис-Абеба|Колумбия:Богота|Перу:Лима`.split('|');
+CAP.forEach(e=>{const[c,k]=e.split(':');KB0.push(['столица столицей город '+c+' '+k,k+' — столица страны «'+c+'».'])});
+const ELS=`H:водород:1|He:гелий:2|Li:литий:3|C:углерод:6|N:азот:7|O:кислород:8|Ne:неон:10|Na:натрий:11|Mg:магний:12|Al:алюминий:13|Si:кремний:14|P:фосфор:15|S:сера:16|Cl:хлор:17|Ar:аргон:18|K:калий:19|Ca:кальций:20|Ti:титан:22|Fe:железо:26|Ni:никель:28|Cu:медь:29|Zn:цинк:30|Br:бром:35|Ag:серебро:47|Sn:олово:50|I:йод:53|Pt:платина:78|Au:золото:79|Hg:ртуть:80|Pb:свинец:82|U:уран:92`.split('|');
+ELS.forEach(e=>{const[y,n,z]=e.split(':');KB0.push(['химический элемент символ '+n+' '+y+' номер',n[0].toUpperCase()+n.slice(1)+' ('+y+') — химический элемент №'+z+' таблицы Менделеева.'])});
+`Меркурий:ближайшая к Солнцу, год длится 88 земных суток.|Венера:самая горячая планета, около 465 °C.|Земля:третья от Солнца, единственная известная планета с жизнью.|Марс:«красная планета», два спутника: Фобос и Деймос.|Юпитер:крупнейшая планета, газовый гигант, более 90 спутников.|Сатурн:газовый гигант, известен кольцами.|Уран:ледяной гигант, вращается «лёжа на боку».|Нептун:самая далёкая планета Солнечной системы.`.split('|').forEach(e=>{const[n,t]=e.split(':');KB0.push(['планета '+n,n+' — '+t])});
+`скорость света => Около 299 792 км/с в вакууме.
+сколько планет в солнечной системе => 8: Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран, Нептун.
+самая большая планета => Юпитер.
+самая высокая гора эверест джомолунгма => Эверест (Джомолунгма), 8849 м.
+самая длинная река => Обычно называют Нил (~6650 км) или Амазонку (~6400 км): зависит от способа измерения.
+самое глубокое озеро байкал => Байкал: глубина до 1642 м, самое глубокое озеро мира.
+самый большой океан => Тихий океан.
+сколько континентов материков => В России принято считать 6: Евразия, Африка, Северная Америка, Южная Америка, Австралия, Антарктида.
+формула воды => H₂O.
+температура кипения воды => 100 °C при нормальном давлении.
+число пи => π ≈ 3,14159265.
+теорема пифагора => a² + b² = c² для прямоугольного треугольника (c — гипотенуза).
+что такое фотосинтез => Процесс, в котором растения из света, воды и CO₂ создают органику и кислород.
+из чего состоит воздух => ≈78% азот, ≈21% кислород, ≈1% аргон и другие газы.
+сколько костей в теле человека => У взрослого 206.
+нормальная температура тела => Около 36,6 °C.
+что такое днк => Молекула, которая хранит наследственную информацию.
+что такое гравитация => Сила притяжения между телами; на Земле ускорение свободного падения ≈ 9,8 м/с².
+что такое атом => Мельчайшая частица элемента: ядро (протоны и нейтроны) и электроны.
+кто создал таблицу менделеева => Д. И. Менделеев, 1869 год.
+что такое чёрная дыра => Область пространства, из которой не может выйти даже свет.
+расстояние до луны => Около 384 400 км.
+расстояние до солнца => Около 150 млн км (1 астрономическая единица).
+возраст земли => Около 4,5 млрд лет.
+возраст вселенной => Около 13,8 млрд лет.
+что такое искусственный интеллект ии => Область информатики, где программы решают задачи, требующие «интеллекта»: распознавание, речь, игры, текст.
+что такое нейросеть нейронная сеть => Модель из слоёв «нейронов» с весами, которая учится на примерах. Мой мини-ИИ устроен по такому же принципу.
+что такое машинное обучение => Подход, при котором модель находит закономерности в данных, а не следует жёстким правилам.
+что такое блокчейн => Цепочка блоков с записями, защищённая криптографией и хранящаяся на многих компьютерах.
+что такое биткоин => Первая криптовалюта (2009 г.), создана под псевдонимом Сатоши Накамото.
+что такое интернет => Глобальная сеть компьютеров, обменивающихся данными по протоколам TCP/IP.
+кто изобрёл создал всемирную паутину www => Тим Бернерс-Ли, 1989–1991 годы.
+кто создал javascript => Брендан Айк, 1995 год, компания Netscape.
+кто создал python питон => Гвидо ван Россум, 1991 год.
+кто создал linux линукс => Линус Торвальдс, 1991 год.
+что такое linux линукс => Семейство бесплатных ОС с открытым кодом на ядре Linux.
+что такое python питон => Простой язык программирования, популярный в данных, ИИ и автоматизации.
+что такое sql => Язык запросов к базам данных: SELECT, INSERT, UPDATE, DELETE.
+что такое ip адрес => Числовой адрес устройства в сети, например 192.168.0.1.
+что такое dns => Система, которая переводит доменные имена в IP-адреса.
+что такое http https => Протокол обмена данными между браузером и сервером; HTTPS — его защищённая версия.
+что такое озу ram оперативная память => Быстрая временная память компьютера для запущенных программ.
+что такое процессор cpu => Главный чип компьютера, выполняющий команды программ.
+бит и байт => Бит — 0 или 1, байт — 8 бит. В килобайте 1024 байта.
+двоичная система счисления => Система из 0 и 1: 2 = 10₂, 5 = 101₂, 10 = 1010₂.
+когда началась великая отечественная война => 22 июня 1941 года; победа — 9 мая 1945. Вторая мировая: 1939–1945.
+когда первый человек полетел в космос гагарин => Юрий Гагарин, 12 апреля 1961 года.
+когда крещение руси => 988 год, князь Владимир.
+когда основана москва => Первое упоминание — 1147 год.
+когда основан санкт-петербург => 1703 год, Пётр I.
+когда была отечественная война 1812 => 1812 год: нашествие Наполеона, Бородинское сражение 7 сентября.
+когда отменили крепостное право => 1861 год, Александр II.
+когда распался ссср => Декабрь 1991 года.
+кто первый ступил на луну => Нил Армстронг, 20 июля 1969 года, «Аполлон-11».
+когда была первая мировая война => 1914–1918 годы.
+когда пала берлинская стена => 9 ноября 1989 года.
+кто такой пётр первый => Российский император (1682–1725), реформатор, основатель Санкт-Петербурга.
+кто такой ломоносов => Михаил Ломоносов (1711–1765), учёный-энциклопедист, основатель МГУ.
+кто такой пушкин => Александр Пушкин (1799–1837), великий русский поэт, автор «Евгения Онегина».
+кто такой эйнштейн => Альберт Эйнштейн (1879–1955), создатель теории относительности, E = mc².
+кто такой ньютон => Исаак Ньютон (1643–1727), законы механики и закон всемирного тяготения.
+кто такой менделеев => Дмитрий Менделеев (1834–1907), автор периодической таблицы элементов.
+кто такой лев толстой => Лев Толстой (1828–1910), автор «Войны и мира» и «Анны Карениной».
+кто такой достоевский => Фёдор Достоевский (1821–1881): «Преступление и наказание», «Идиот».
+кто такой илон маск => Предприниматель: Tesla, SpaceX, X.
+кто такой стив джобс => Сооснователь Apple (1955–2011).
+кто такой билл гейтс => Сооснователь Microsoft.
+кто такой никола тесла => Изобретатель (1856–1943), работал над переменным током.
+кто изобрёл телефон => Александр Белл, 1876 год.
+кто изобрёл радио => Александр Попов (1895) и Гульельмо Маркони.
+самая большая страна по площади => Россия, около 17,1 млн км².
+самая населённая страна => Индия (с 2023 года), второй Китай.
+сколько людей на земле население мира => Около 8 млрд человек.
+сколько часовых поясов в россии => 11.
+сколько дней в году => 365, в високосном — 366.
+что такое високосный год => Год с 366 днями: раз в 4 года, кроме годов, кратных 100 и не кратных 400.
+что такое простое число => Число, которое делится только на 1 и на себя: 2, 3, 5, 7, 11…
+формула площади круга => S = πr², длина окружности C = 2πr.
+формула площади треугольника => S = ½ · a · h (основание на высоту пополам).
+что такое процент => Сотая часть числа: 15% от 200 = 200 · 0,15 = 30.
+сколько нужно спать => Взрослым обычно 7–9 часов в сутки.
+что такое метод помодоро => 25 минут сосредоточенной работы, затем 5 минут отдыха; после 4 циклов — длинный перерыв.
+как справиться со стрессом => Помогают сон, прогулка, дыхание, спорт и разговор с близкими. Если тяжело долго — лучше обратиться к специалисту.
+какие бывают коды ответа http 404 200 500 301 => 200 — ок, 301 — переезд, 403 — запрещено, 404 — не найдено, 500 — ошибка сервера.
+какие команды git commit push pull branch merge => git init, add, commit, push, pull, branch, checkout, merge, status, log.
+какие бывают единицы измерения в css px rem em vw vh => px — пиксели, rem — от размера шрифта страницы, em — от шрифта родителя, % — доля родителя, vw/vh — доля ширины и высоты окна.
+какие бывают типы данных в javascript => string, number, boolean, null, undefined, object, symbol, bigint.
+какие бывают методы массивов js => push, pop, map, filter, reduce, find, includes, sort, slice, splice.
+что такое rest api => Стиль API на HTTP: GET — получить, POST — создать, PUT — заменить, DELETE — удалить.
+что такое cookie куки => Маленькие данные, которые сайт сохраняет в браузере (вход, настройки).
+что такое jwt токен => Подписанный токен для авторизации: сервер выдаёт его после входа, клиент присылает с запросами.
+что такое docker докер => Инструмент, упаковывающий приложение со всем окружением в контейнер.
+что такое cdn => Сеть серверов по миру, раздающая файлы сайта с ближайшего к пользователю сервера.
+что такое минификация => Удаление пробелов и комментариев из кода, чтобы файл весил меньше.
+что такое ux ui дизайн => UI — внешний вид интерфейса, UX — удобство использования.
+что такое figma фигма => Онлайн-редактор для дизайна интерфейсов и макетов сайтов.
+что такое контраст доступность accessibility => Текст должен хорошо читаться: контраст не ниже 4,5:1, у картинок — alt, у кнопок — понятные подписи.
+какие шрифты выбрать для сайта => Надёжные: Inter, Roboto, Open Sans, Montserrat. Обычно 1–2 шрифта на весь сайт.
+правило цветов 60 30 10 => 60% основной фон, 30% второй цвет, 10% акцент (кнопки).
+что такое регулярные выражения regex => Шаблоны для поиска текста, например /\\d+/ ищет числа.
+команды терминала cd ls mkdir => cd — перейти в папку, ls (dir в Windows) — список файлов, mkdir — создать папку, rm — удалить.
+как работает поисковик google яндекс => Роботы обходят сайты, строят индекс, а при запросе сортируют страницы по релевантности и качеству.
+что такое вайрфрейм прототип => Схематичный набросок страницы (блоки без дизайна) для согласования структуры.
+что такое тз техническое задание => Документ с описанием задач, функций, сроков и цены проекта. Защищает и разработчика, и клиента.`.split('\n').forEach(l=>{const a=l.split(' => ');if(a[1])KB0.push(a)});
+const SN=[
+["слайдер карусель scroll snap","<div class=\"s\"><div>1</div><div>2</div><div>3</div></div>\n<style>.s{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px}\n.s div{flex:0 0 80%;height:160px;background:#ddd;border-radius:12px;scroll-snap-align:center}</style>"],
+["табы вкладки tabs","<button onclick=\"t(0)\">A</button><button onclick=\"t(1)\">B</button>\n<div class=\"p\">Вкладка A</div><div class=\"p\" hidden>Вкладка B</div>\n<script>const t=i=>document.querySelectorAll('.p').forEach((e,j)=>e.hidden=j!==i)<\/script>"],
+["копировать буфер обмена copy clipboard","navigator.clipboard.writeText('Текст')\n  .then(()=>alert('Скопировано'))\n  .catch(()=>alert('Не удалось'));"],
+["валидация email почта проверка","const ok=e=>/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e);\nconsole.log(ok('a@b.ru'),ok('abc'));"],
+["localstorage сохранить хранилище","localStorage.setItem('name','Лев');\nconst n=localStorage.getItem('name');\nlocalStorage.setItem('obj',JSON.stringify({a:1}));\nconst o=JSON.parse(localStorage.getItem('obj'));"],
+["появление при прокрутке scroll reveal observer","const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('show')));\ndocument.querySelectorAll('.reveal').forEach(el=>io.observe(el));\n/* css: .reveal{opacity:0;transform:translateY(20px);transition:.6s}.reveal.show{opacity:1;transform:none} */"],
+["бургер меню мобильное гамбургер","<button id=\"b\">☰</button><nav id=\"m\" hidden><a href=\"#\">Главная</a><a href=\"#\">Контакты</a></nav>\n<script>b.onclick=()=>m.hidden=!m.hidden<\/script>"],
+["градиент текст gradient","h1{background:linear-gradient(90deg,#ff6a3d,#7a5cff);-webkit-background-clip:text;background-clip:text;color:transparent}"],
+["карточка тень hover card","<div class=\"card\">Карточка</div>\n<style>.card{padding:24px;border-radius:16px;background:#fff;box-shadow:0 4px 16px #0001;transition:.25s}\n.card:hover{transform:translateY(-6px);box-shadow:0 12px 28px #0002}</style>"],
+["лоадер спиннер загрузка spinner","<div class=\"sp\"></div>\n<style>.sp{width:36px;height:36px;border:4px solid #ddd;border-top-color:#2563eb;border-radius:50%;animation:r 1s linear infinite}\n@keyframes r{to{transform:rotate(360deg)}}</style>"],
+["плавная прокрутка scroll smooth якорь","html{scroll-behavior:smooth}\n/* ссылки <a href=\"#contacts\"> будут плавно прокручивать страницу к блоку с id=contacts */"],
+["макет страницы header main footer layout","body{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;margin:0}\n/* <header>…</header><main>…</main><footer>…</footer> — футер всегда внизу */"],
+["кнопка button стиль hover","button{padding:12px 24px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer;transition:.2s}\nbutton:hover{background:#1d4ed8;transform:translateY(-2px)}"],
+["центрировать flexbox центр блок","/* центр по горизонтали и вертикали */\n.parent{display:flex;justify-content:center;align-items:center;min-height:100vh}"],
+["карточки сетка grid","<div class=\"cards\"><div>1</div><div>2</div><div>3</div></div>\n<style>.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}\n.cards div{padding:20px;background:#eee;border-radius:12px}</style>"],
+["меню навигация навбар шапка","<nav><a href=\"#a\">Главная</a><a href=\"#b\">Услуги</a><a href=\"#c\">Контакты</a></nav>\n<style>nav{display:flex;gap:20px;padding:14px;background:#111;position:sticky;top:0}\nnav a{color:#fff;text-decoration:none}nav a:hover{color:#ff6a3d}</style>"],
+["форма input отправка валидация","<form id=\"f\"><input id=\"n\" placeholder=\"Имя\" required><button>Отправить</button></form>\n<script>\nf.onsubmit=e=>{e.preventDefault();alert('Спасибо, '+n.value+'!')}\n<\/script>"],
+["модальное окно попап","<button onclick=\"m.showModal()\">Открыть</button>\n<dialog id=\"m\"><p>Привет!</p><button onclick=\"m.close()\">Закрыть</button></dialog>"],
+["тёмная тема переключатель","<button id=\"t\">Тема</button>\n<style>body.dark{background:#111;color:#eee}</style>\n<script>t.onclick=()=>document.body.classList.toggle('dark')<\/script>"],
+["аккордеон faq спойлер","<details><summary>Вопрос?</summary><p>Ответ.</p></details>\n<!-- работает без JavaScript -->"],
+["счётчик клик click","<button id=\"b\">0</button>\n<script>let c=0;b.onclick=()=>b.textContent=++c<\/script>"],
+["список задач todo","<input id=\"i\"><button id=\"a\">+</button><ul id=\"l\"></ul>\n<script>\na.onclick=()=>{if(!i.value)return;const li=document.createElement('li');li.textContent=i.value;li.onclick=()=>li.remove();l.append(li);i.value=''}\n<\/script>"],
+["fetch запрос данные api сервер","async function load(){\n  try{\n    const r=await fetch('https://example.com/data.json');\n    if(!r.ok)throw new Error(r.status);\n    const data=await r.json();\n    console.log(data);\n  }catch(e){console.error('Ошибка',e)}\n}\nload();"],
+["массив map filter reduce цикл","const a=[1,2,3,4,5];\nconst x2=a.map(n=>n*2);          // [2,4,6,8,10]\nconst even=a.filter(n=>n%2===0); // [2,4]\nconst sum=a.reduce((s,n)=>s+n,0);// 15"],
+["адаптив media запрос мобильный телефон","@media (max-width:600px){\n  .cards{grid-template-columns:1fr}\n  h1{font-size:26px}\n}\n/* в <head>: <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> */"],
+["анимация плавный transition появление","@keyframes fade{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}\n.box{animation:fade .6s ease both}"],
+["таймер отсчёт время","let s=10;const id=setInterval(()=>{console.log(s--);if(s<0)clearInterval(id)},1000);"],
+["функция function стрелочная","function sum(a,b){return a+b}\nconst mul=(a,b)=>a*b;\nconsole.log(sum(2,3),mul(2,3));"]];
+const JOKES=["Почему программисты путают Хэллоуин и Рождество? Потому что Oct 31 = Dec 25.","— Сколько программистов нужно, чтобы вкрутить лампочку? — Ни одного, это аппаратная проблема.","CSS — это когда ты двигаешь div на 1 пиксель и ломаешь весь сайт."];
+const SLOG=`Делаем своё дело с душой и точностью
+Качество которому доверяют наши клиенты
+Быстро аккуратно и по честной цене
+Приходите один раз и возвращайтесь снова
+Ваш результат наша главная забота
+Работаем честно и отвечаем за результат`.split('\n');
+const PAL={dark:['#0f1115','#f2f2f2','#ff6a3d','#1b1e26'],light:['#ffffff','#1a1a1a','#2563eb','#f1f4f9'],warm:['#fff7ee','#3a2418','#d9772b','#ffeadb'],green:['#f2f8f3','#14301f','#1f9d55','#e0efe4'],pink:['#fff5f8','#3b1a28','#e0488a','#ffe3ee']};
+const SEC=['hero','about','services','steps','pricing','gallery','reviews','faq','contacts'];
+/* ---- обучение ---- */
+let KB=[...KB0],mem={name:null},MI,MP,MS={},chain={};
+try{KB=KB.concat(JSON.parse(localStorage.getItem('kb')||'[]'));mem.name=localStorage.getItem('nm')}catch(e){}
+const SW=new Set('сайт сайты для мне сделай сделать нужен нужна нужно хочу создай на в и с по лендинг страницу страница сгенерируй собери составь построй мой моя тонах цвете стиле одностраничник визитку'.split(' '));
+const strip=t=>t.split(/\s+/).filter(w=>{const l=w.toLowerCase();return!SW.has(l)&&!Object.keys(PALK).some(k=>l.startsWith(k))}).join(' ');
+function trainAll(){MI=trainSoft(INT);MP=trainSoft(SITES.map(e=>[strip(e[0]),e[2]]),300);
+ SEC.forEach(s=>MS[s]=trainSoft(SITES.map(e=>[strip(e[0]),e[1].split(',').includes(s)?'y':'n']),300));
+ chain={};SLOG.forEach(s=>{const w=['^',...s.toLowerCase().split(' '),'$'];for(let i=0;i<w.length-1;i++)(chain[w[i]]=chain[w[i]]||[]).push(w[i+1])});
+ $('st').textContent=`нейросеть обучена: ${INT.length+SITES.length*9} примеров, знаний: ${KB.length}, примеров кода: ${SN.length}`}
+/* ---- поиск по знаниям (TF-IDF) ---- */
+function search(docs,q){const qt=tok(q);if(!qt.length)return{s:0};const T=docs.map(d=>tok(d[0])),N=docs.length;
+ const idf=w=>Math.log(1+N/(1+T.filter(t=>t.includes(w)).length));let best={s:0};
+ T.forEach((t,i)=>{let s=0;qt.forEach(w=>{if(t.includes(w))s+=idf(w)});s/=Math.sqrt(t.length||1);if(s>best.s)best={s,i,d:docs[i]}});return best}
+/* ---- сайты ---- */
+function slogan(){let w='^',o=[];for(let i=0;i<12;i++){const n=chain[w];w=pick(n);if(w=='$')break;o.push(w)}const s=o.join(' ');return s[0].toUpperCase()+s.slice(1)}
+const PALK={'тёмн':'dark','темн':'dark','чёрн':'dark','черн':'dark','светл':'light','тепл':'warm','зелен':'green','зелён':'green','розов':'pink'};
+const NM={about:'О нас',services:'Услуги',steps:'Как работаем',pricing:'Цены',gallery:'Галерея',reviews:'Отзывы',faq:'Вопросы',contacts:'Контакты'};
+const SVC=[['кафе кофей пекар кондит торты','Кофе и напитки|Десерты|Завтраки'],['ресто пицце суши роллы достав','Основное меню|Доставка|Банкеты'],['авто шинон мойка детей прока','Диагностика|Ремонт|Обслуживание'],['салон маник бьюти барбе стриж масса','Основной уход|Стрижка и укладка|Дополнительные процедуры'],['фитне зал трене йога','Персональные тренировки|Групповые занятия|Консультация'],['строи ремон мебел дизай','Консультация и замер|Проект|Выполнение работ'],['юрист юриди','Консультация|Договоры|Представительство'],['стома клини врач вет','Приём и осмотр|Диагностика|Лечение'],['школ курсы обуче англи музык репет','Пробный урок|Групповые занятия|Индивидуально'],['фотог','Портретная съёмка|Свадьбы и события|Ретушь'],['цвет подар букет','Букеты|Композиции|Доставка'],['студи разра сайто','Лендинги|Интернет-магазины|Поддержка'],['турис путеш отель гости','Подбор тура|Бронирование|Визы и документы']];
+function siteFor(t,ov){ov=ov||{};
+ const STOP='сайт для мне сделай сделать нужен нужно хочу создай на в и с по лендинг страницу сгенерируй собери составь построй мой тонах цвете стиле'.split(' ');
+ let T0=ov.topic||t.split(/\s+/).filter(x=>{const l=x.toLowerCase();return!STOP.includes(l)&&!Object.keys(PALK).some(k=>l.startsWith(k))}).slice(0,3).join(' ')||'Мой сайт';
+ T0=T0[0].toUpperCase()+T0.slice(1);const T=esc(T0);
+ let pal=ov.pal;if(!pal){pal=pred(MP,strip(t)).label;const lw=t.toLowerCase();for(const k in PALK)if(lw.includes(k)){pal=PALK[k];break}}
+ const secs=ov.secs||SEC.filter(s=>s=='hero'||s=='contacts'||pred(MS[s],strip(t)).all.y>.5);
+ const st=tok(t),sv=(SVC.find(r=>r[0].split(' ').some(k=>st.includes(k.slice(0,4))))||[0,'Консультация|Основная услуга|Дополнительные услуги'])[1].split('|');
+ const[bg,fg,ac,cd]=PAL[pal],PR=['1 000','2 500','5 000'];
+ const S={hero:`<header class="hero" id="hero"><h1>${T}</h1><p>${slogan()}</p><a class="btn" href="#contacts">Оставить заявку</a></header>`,
+ about:`<section id="about"><h2>О нас</h2><p>${slogan()}. ${slogan()}.</p></section>`,
+ services:`<section id="services"><h2>Услуги</h2><div class="g">${sv.map(n=>`<div class="c"><h3>${n}</h3><p>${slogan()}</p></div>`).join('')}</div></section>`,
+ steps:`<section id="steps"><h2>Как мы работаем</h2><div class="g">${['Заявка','Согласование','Результат'].map((n,i)=>`<div class="c"><span class="n">${i+1}</span><h3>${n}</h3><p>${slogan()}</p></div>`).join('')}</div></section>`,
+ pricing:`<section id="pricing"><h2>Цены</h2><div class="g">${sv.map((n,i)=>`<div class="c"><h3>${n}</h3><p class="pr">от ${PR[i]} ₽</p></div>`).join('')}</div></section>`,
+ gallery:`<section id="gallery"><h2>Галерея</h2><div class="g">${[0,1,2,3,4,5].map(i=>`<div class="ph" style="opacity:${1-i*.1}"></div>`).join('')}</div></section>`,
+ reviews:`<section id="reviews"><h2>Отзывы</h2><div class="g"><div class="c"><p>«${slogan()}»</p><b>Анна</b></div><div class="c"><p>«${slogan()}»</p><b>Игорь</b></div></div></section>`,
+ faq:`<section id="faq"><h2>Частые вопросы</h2>${['Как оформить заказ?','Сколько это стоит?','Есть ли гарантия?'].map(q=>`<details class="c"><summary>${q}</summary><p>${slogan()}.</p></details>`).join('')}</section>`,
+ contacts:`<section id="contacts"><h2>Контакты</h2><div class="c"><p>Телефон: +7 900 000-00-00</p><p>Адрес: ваш город, ваша улица</p><form onsubmit="return false"><input placeholder="Ваше имя"><input placeholder="Телефон"><button class="btn">Отправить</button></form></div></section>`};
+ const nav=`<nav><b>${T}</b><span>${secs.filter(s=>s!='hero').map(s=>`<a href="#${s}">${NM[s]}</a>`).join('')}</span></nav>`;
+ const css=`*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:${bg};color:${fg}}nav{position:sticky;top:0;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 18px;background:${bg};border-bottom:1px solid ${cd};z-index:5}nav span{display:flex;gap:14px;overflow-x:auto;white-space:nowrap}nav a{color:${fg};text-decoration:none;opacity:.75;font-size:14px}section,.hero{max-width:920px;margin:0 auto;padding:34px 18px}.hero{text-align:center;padding:80px 18px;background:linear-gradient(160deg,${cd},${bg});max-width:none}.hero h1{font-size:clamp(30px,7vw,48px);margin:0 0 10px}.hero p{max-width:560px;margin:0 auto}.btn{display:inline-block;margin-top:16px;padding:12px 26px;border:0;border-radius:10px;background:${ac};color:#fff;text-decoration:none;font:600 16px system-ui;cursor:pointer}h2{border-left:5px solid ${ac};padding-left:10px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.c{background:${cd};border-radius:14px;padding:18px;margin-bottom:8px}.n{display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;border-radius:50%;background:${ac};color:#fff;font-weight:700}.pr{font-size:26px;font-weight:700;color:${ac};margin:0}.ph{height:120px;border-radius:14px;background:linear-gradient(135deg,${ac},${cd})}input{display:block;width:100%;margin:8px 0;padding:11px;border-radius:10px;border:1px solid ${ac};background:${bg};color:${fg};font:inherit}summary{cursor:pointer;font-weight:600}footer{text-align:center;padding:24px;opacity:.6}`;
+ return{html:`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${T}</title><style>${css}</style></head><body>${nav}${secs.map(s=>S[s]).join('')}<footer>© ${T}</footer></body></html>`,pal,secs,t,topic:T0}}
+/* ---- интерфейс чатов ---- */
+const R=document.documentElement,log=$('log');
+let chats=[],cur=null,busy=false,target=null;
+try{chats=JSON.parse(localStorage.getItem('chats')||'[]');const th=localStorage.getItem('theme');if(th)R.dataset.theme=th}catch(e){}
+const save=()=>{try{localStorage.setItem('chats',JSON.stringify(chats.slice(0,50)))}catch(e){}};
+const scr=()=>{$('sc').scrollTop=1e9};
+function hello(){const h=new Date().getHours();return(h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер')+(mem.name?', '+mem.name:'')}
+function copy(t,b){const o=b.textContent;try{navigator.clipboard.writeText(t).then(()=>b.textContent='Скопировано',()=>b.textContent='Выдели вручную')}catch(e){b.textContent='Выдели вручную'}setTimeout(()=>b.textContent=o,1600)}
+const lang=c=>/^\s*</.test(c)?'html':/(const |let |function|=>|console)/.test(c)?'javascript':'css';
+function codeBlock(c,lg){const d=document.createElement('div');d.className='cb';d.innerHTML='<div class="ch"><span></span><button>Копировать</button></div><pre></pre>';d.querySelector('span').textContent=lg||lang(c);d.querySelector('pre').textContent=c;d.querySelector('button').onclick=e=>copy(c,e.target);return d}
+function siteCard(h){const d=document.createElement('div');d.className='cb';d.innerHTML='<div class="ch"><span><button class="tb on">Превью</button><button class="tb">Код</button></span><button class="cp">Копировать</button></div><iframe></iframe><pre style="display:none"></pre>';
+ const f=d.querySelector('iframe'),p=d.querySelector('pre'),t=d.querySelectorAll('.tb');f.srcdoc=h;p.textContent=h;
+ const sw=a=>{f.style.display=a?'':'none';p.style.display=a?'none':'block';t[0].classList.toggle('on',a);t[1].classList.toggle('on',!a)};
+ t[0].onclick=()=>sw(true);t[1].onclick=()=>sw(false);d.querySelector('.cp').onclick=e=>copy(h,e.target);return d}
+function swEl(a){const d=document.createElement('div');d.className='sws';a.forEach(h=>{const b=document.createElement('button');b.className='swc';b.style.background=h;const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),l=(n[0]*299+n[1]*587+n[2]*114)/1000;b.style.color=l>150?'#000':'#fff';b.textContent=h;b.onclick=()=>{try{navigator.clipboard.writeText(h)}catch(e){}b.textContent='скопировано';setTimeout(()=>b.textContent=h,1200)};d.append(b)});return d}
+function tmEl(end){const d=document.createElement('div');d.className='tm';const u=()=>{const r=Math.max(0,Math.round((end-Date.now())/1000));d.textContent=r?String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0'):'Время вышло ⏰';if(!r){clearInterval(iv);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}};const iv=setInterval(u,1000);u();return d}
+function msgEl(m,anim){const w=document.createElement('div');w.className='msg '+(m.r=='u'?'u':'b');
+ if(m.r=='u'){w.textContent=m.t;log.append(w);return}
+ w.innerHTML='<span class="av">✦</span><div class="bd"><div class="tx"></div><div class="ex"></div></div>';
+ const tx=w.querySelector('.tx'),ex=w.querySelector('.ex');
+ const fin=()=>{if(m.code)ex.append(codeBlock(m.code,m.lg));if(m.link){const a=document.createElement('a');a.href=m.link;a.target='_blank';a.rel='noopener';a.className='src';a.textContent='Источник — '+(m.src||m.link);ex.append(a)}if(m.sw)ex.append(swEl(m.sw));if(m.timer)ex.append(tmEl(m.timer));if(m.site)ex.append(siteCard(m.site));const a=document.createElement('button');a.className='act';a.textContent='Копировать ответ';a.onclick=e=>copy(m.t+(m.code?'\n\n'+m.code:''),e.target);ex.append(a);scr();busy=false};
+ log.append(w);if(!anim){tx.textContent=m.t;fin();return}
+ const p=m.t.split(/(\s+)/);let i=0;const iv=setInterval(()=>{tx.textContent+=p[i++]||'';scr();if(i>=p.length){clearInterval(iv);fin()}},16)}
+function renderList(){const f=$('srch').value.toLowerCase(),L=$('list');L.innerHTML='';
+ chats.filter(c=>c.title.toLowerCase().includes(f)).forEach(c=>{const d=document.createElement('div');d.className='item'+(c===cur?' on':'');const s=document.createElement('span');s.textContent=c.title;const x=document.createElement('button');x.textContent='✕';x.title='Удалить';
+  x.onclick=e=>{e.stopPropagation();chats=chats.filter(k=>k!==c);if(cur===c)cur=null;save();renderChat();renderList()};
+  d.onclick=()=>{cur=c;renderChat();renderList();document.body.classList.remove('open')};d.append(s,x);L.append(d)});
+ if(!L.children.length)L.innerHTML='<div class="none">Чатов пока нет</div>'}
+function renderChat(){busy=false;log.innerHTML='';const e=!cur||!cur.msgs.length;$('empty').style.display=e?'flex':'none';$('hi').textContent=hello();$('ttl').textContent=cur?cur.title:'Новый чат';if(!e)cur.msgs.forEach(m=>msgEl(m,false));scr()}
+function bot(t,ex){const m=Object.assign({r:'b',t},ex||{});target.msgs.push(m);save();if(target===cur)msgEl(m,true);else busy=false}
+function send(t){t=(t||$('q').value).trim();if(!t||busy)return;
+ if(!cur){cur={id:Date.now(),title:t.slice(0,40),msgs:[]};chats.unshift(cur)}
+ target=cur;busy=true;$('q').value='';grow();const m={r:'u',t};cur.msgs.push(m);save();
+ $('empty').style.display='none';$('ttl').textContent=cur.title;msgEl(m,false);renderList();
+ const ty=document.createElement('div');ty.className='msg b';ty.innerHTML='<span class="av pulse">✦</span>';log.append(ty);scr();
+ setTimeout(()=>{ty.remove();reply(t)},400)}
+const mix=(h,k,a)=>{const n=x=>parseInt(h.slice(x,x+2),16),m=x=>parseInt(k.slice(x,x+2),16);return'#'+[1,3,5].map(i=>Math.round(n(i)*(1-a)+m(i)*a).toString(16).padStart(2,'0')).join('')};
+function calc(e){let i=0;const pk=()=>e[i],num=()=>{const m=/^\d+(\.\d+)?/.exec(e.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])};
+ const fac=()=>{let v;if(pk()=='-'){i++;return-fac()}if(pk()=='('){i++;v=ex();if(pk()!=')')throw 0;i++}else v=num();if(pk()=='^'){i++;v=Math.pow(v,fac())}return v};
+ const term=()=>{let v=fac();while(pk()=='*'||pk()=='/'){const o=e[i++],r=fac();v=o=='*'?v*r:v/r}return v};
+ const ex=()=>{let v=term();while(pk()=='+'||pk()=='-'){const o=e[i++],r=term();v=o=='+'?v+r:v-r}return v};
+ const r=ex();if(i<e.length)throw 0;return r}
+const TW=/^(придумай|сгенерируй|предложи|дай|слоган|слоганы|название|названия|напиши|текст|подбери|палитру|палитра|цвета|цвет|мне|пожалуйста|предложение|клиенту|владельцу|коммерческое|письмо|пароль)$/;
+const topicOf=q=>q.split(/\s+/).filter(x=>{const l=x.toLowerCase();return!SW.has(l)&&!TW.test(l)}).slice(0,3).join(' ');
+let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('notes')||'[]')}catch(e){}
+const saveN=()=>{try{localStorage.setItem('notes',JSON.stringify(NOTES))}catch(e){}};
+function tools(q){const l=q.toLowerCase().replace(/ё/g,'е');let m;const T=topicOf(q);
+ if(m=l.match(/(\d+(?:[.,]\d+)?)\s*%\s*от\s*(\d+(?:[.,]\d+)?)/)){const a=+m[1].replace(',','.'),b=+m[2].replace(',','.');return bot(m[1]+'% от '+m[2]+' = '+(+(a*b/100).toFixed(6))),1}
+ const ex=l.replace(/(\d)\s*[xх×]\s*(\d)/g,'$1*$2').replace(/÷/g,'/').replace(/,/g,'.');
+ if(/\d\s*[-+*/^]\s*[\d(-]/.test(ex)&&(/(посчитай|вычисли|сколько будет|реши|калькулятор|=)/.test(l)||/^[\d\s+\-*/().,^×÷xх%=?]+$/.test(l))){const mt=ex.replace(/[^0-9+\-*/().^]/g,'');try{const r=calc(mt);if(isFinite(r))return bot(mt+' = '+(+r.toFixed(10))),1}catch(e){}}
+ if(m=l.match(/(\d+(?:\.\d+)?)\s*(?:px|пикс\w*)\s*(?:в|to)\s*rem/))return bot(m[1]+'px = '+(+(m[1]/16).toFixed(4))+'rem (при базовом размере 16px)'),1;
+ if(m=l.match(/(\d+(?:\.\d+)?)\s*rem\s*(?:в|to)\s*(?:px|пикс)/))return bot(m[1]+'rem = '+(+m[1]*16)+'px (при базовом размере 16px)'),1;
+ if(/(который час|сколько времени|скажи время|текущее время)/.test(l))return bot('Сейчас '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'.'),1;
+ if(/(какое сегодня число|какая сегодня дата|какой сегодня день|какое число|дата сегодня|какой день недели)/.test(l))return bot('Сегодня '+new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.'),1;
+ if(/парол/.test(l)){const n=Math.min(64,Math.max(8,+(l.match(/(\d{1,3})/)||[])[1]||16)),al='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*?',r=crypto.getRandomValues(new Uint32Array(n));return bot('Пароль на '+n+' символов. Он создан в твоём браузере и нигде не сохраняется:',{code:[...r].map(x=>al[x%al.length]).join(''),lg:'пароль'}),1}
+ if(/(палитр|подбери цвет|цвета для|цветовая схема|цветовую схему)/.test(l)){let pal=pred(MP,strip(q)).label;for(const k in PALK)if(l.includes(k)){pal=PALK[k];break}const[bg,fg,ac,cd]=PAL[pal];return bot('Палитра «'+pal+'»'+(T?' для «'+T+'»':'')+'. Нажми на цвет, чтобы скопировать код.',{sw:[bg,cd,ac,mix(ac,'#000000',.3),fg]}),1}
+ if(/(придумай|сгенерируй|предложи|дай)\s+(\S+\s+)?(названи|имя|имен)/.test(l)){const B=(T.split(' ')[0]||'Мой');const P=[B+'Про',B+' Плюс',B+'Лайн','Студия «'+B+'»','Точка '+B,B+' Мастер',B+'Хаус','Дом '+B];return bot('Варианты названий:\n'+P.sort(()=>Math.random()-.5).slice(0,5).map((x,i)=>(i+1)+'. '+x).join('\n')),1}
+ if(/(придумай|сгенерируй|предложи|дай|напиши)\s+(\S+\s+)?(слоган|лозунг)/.test(l))return bot('Варианты слоганов'+(T?' для «'+T+'»':'')+':\n'+[1,2,3,4].map(i=>i+'. '+slogan()+'.').join('\n')),1;
+ if(/(коммерческ|письмо (клиенту|владельцу)|напиши (клиенту|владельцу)|предложение (клиенту|владельцу|для)|текст предложения)/.test(l)){return bot('Здравствуйте! Меня зовут '+(mem.name||'[ваше имя]')+', я веб-разработчик. Сделал демо-сайт'+(T?' для «'+T+'»':'')+', чтобы вы увидели, как это может выглядеть: [ссылка].\n\nЧто входит: адаптивный дизайн под телефон и компьютер, форма заявки, подключение домена.\nСтоимость: от [цена] ₽. Срок: [3–5] дней.\n\nЕсли интересно, отвечу на вопросы и подстрою сайт под вас.'),1}
+ if(/(таймер|напомни)/.test(l)&&(m=l.match(/(\d+)\s*(сек|мин|час)/))){const k=m[2]=='сек'?1:m[2]=='мин'?60:3600,sec=+m[1]*k;if(sec>0&&sec<=86400)return bot('Таймер запущен: '+m[1]+' '+m[2]+'.',{timer:Date.now()+sec*1000}),1}
+ if(m=q.match(/^(?:запиши заметку|добавь заметку|заметка)[:,]?\s*(.+)/i)){NOTES.push(m[1]);saveN();return bot('Заметка сохранена. Всего заметок: '+NOTES.length+'.'),1}
+ if(/(мои заметки|покажи заметки|список заметок)/.test(l))return bot(NOTES.length?NOTES.map((x,i)=>(i+1)+'. '+x).join('\n'):'Заметок пока нет. Напиши: «заметка: текст».'),1;
+ if(/(удали|очисти|сотри) (все )?заметки/.test(l)){NOTES=[];saveN();return bot('Заметки очищены.'),1}
+ if(/(подбрось|кинь|брось) монет|орел или решка/.test(l))return bot(pick(['Орёл','Решка'])+'.'),1;
+ if(/(кинь|брось) кубик/.test(l))return bot('Выпало: '+(1+Math.floor(Math.random()*6))+'.'),1;
+ if(m=q.match(/^выбери[:,]?\s*(.+)/i)){const o=m[1].split(/,|\s+или\s+/).map(x=>x.trim()).filter(Boolean);if(o.length>1)return bot('Выбираю: '+pick(o)+'.'),1}
+ return false}
+let WEB=false;try{WEB=localStorage.getItem('web')=='1'}catch(e){}
+const NOWEB='Не смог выйти в интернет: в окне Claude страницы работают в изолированной «песочнице» без сети. Скачай файл и открой его у себя (например, на GitHub Pages), тогда поиск заработает.';
+async function J(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
+async function wiki(q){const t=q.replace(/(найди|поищи|загугли|посмотри|поиск|в интернете|в сети|в википедии|википедия|что такое|кто такой|кто такая|расскажи про|расскажи о|расскажи)/gi,' ').replace(/[?!.]/g,'').replace(/\s+/g,' ').trim();
+ const d0=await J('https://ru.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch='+encodeURIComponent(t)),h=(d0.query&&d0.query.search||[])[0];
+ if(!h)return bot('В Википедии ничего не нашёл по запросу «'+t+'».');
+ const k=h.title.replace(/ /g,'_'),d=await J('https://ru.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(k));
+ bot(d.extract||'Страница найдена, но краткого описания нет.',{link:'https://ru.wikipedia.org/wiki/'+encodeURIComponent(k),src:'Википедия: '+h.title})}
+async function rate(q){const d=await J('https://www.cbr-xml-daily.ru/daily_json.js'),l=q.toLowerCase(),k=/евро/.test(l)?'EUR':/юан/.test(l)?'CNY':/тенге/.test(l)?'KZT':'USD',v=d.Valute[k];bot(v.Nominal+' '+v.Name+' = '+v.Value.toFixed(2)+' ₽ (курс ЦБ РФ на '+d.Date.slice(0,10)+')')}
+async function weather(q){const m=q.match(/погод\S*\s+(?:в|во|на)?\s*([а-яёa-z\- ]+)/i);let city=m?m[1].trim().replace(/[еиуы]$/i,''):'';if(!city)return bot('Напиши город: «погода в Москве».');
+ const g=await J('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&name='+encodeURIComponent(city)),p=g.results&&g.results[0];if(!p)return bot('Не нашёл город «'+city+'».');
+ const w=await J('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&current=temperature_2m,wind_speed_10m,precipitation'),c=w.current;
+ bot(p.name+': сейчас '+Math.round(c.temperature_2m)+' °C, ветер '+c.wind_speed_10m+' км/ч, осадки '+c.precipitation+' мм.')}
+function online(q){const l=q.toLowerCase();let f=null;
+ if(/курс\s+(доллар|евро|юан|тенге)/.test(l))f=rate;else if(/погод/.test(l))f=weather;else if(/(^|\s)(найди|поищи|загугли|поиск)\s|в интернете|в википедии|википедия/.test(l))f=wiki;
+ if(!f)return false;f(q).catch(()=>bot(NOWEB));return true}
+let last=null;
+function editSite(q){if(!last)return false;const l=q.toLowerCase();
+ if(/(для|про|под)\s/.test(l)&&/(сайт|лендинг|страниц)/.test(l))return false;
+ const map={'цен':'pricing','тариф':'pricing','отзыв':'reviews','галер':'gallery','фото':'gallery','услуг':'services','о нас':'about','faq':'faq','вопрос':'faq','шаг':'steps','этап':'steps','контакт':'contacts'};
+ const add=/(добав|ещё|еще)/.test(l),rem=/(убер|удал|без )/.test(l);let secs=[...last.secs],pal=last.pal,ch=false;
+ let hit=0;for(const k in map)if(l.includes(k)&&(add||rem)){hit=1;const x=map[k];if(rem&&secs.includes(x)&&x!='hero'&&x!='contacts'){secs=secs.filter(z=>z!=x);ch=true}else if(add&&!secs.includes(x)){secs.push(x);ch=true}}
+ if(/(цвет|сделай|перекрас|стиль|тон)/.test(l))for(const k in PALK)if(l.includes(k)){pal=PALK[k];ch=true;break}
+ if(!ch&&hit){bot(rem?'Этого блока на сайте и так нет.':'Такой блок уже есть на сайте.');return true}
+ if(!ch)return false;secs=SEC.filter(z=>secs.includes(z));const r=siteFor(last.t,{secs,pal,topic:last.topic});last=r;
+ bot('Обновил сайт: палитра «'+r.pal+'», блоки: '+r.secs.join(', ')+'.',{site:r.html});return true}
+function reply(q){let m;if(editSite(q))return;if(tools(q))return;if(online(q))return;
+ if(m=q.match(/научи сайт[:,]?\s*(.+?)\s*\|\s*(.+?)\s*\|\s*([a-z]+)/i)){const sc=m[2].split(',').map(x=>x.trim()).filter(x=>SEC.includes(x));if(PAL[m[3].toLowerCase()]&&sc.length){const e=[m[1],sc.join(','),m[3].toLowerCase()];SITES.push(e);try{const c=JSON.parse(localStorage.getItem('sites')||'[]');c.push(e);localStorage.setItem('sites',JSON.stringify(c))}catch(x){}trainAll();return bot('Выучил новый тип сайта: «'+m[1]+'». Попроси сделать такой сайт.')}return bot('Формат: научи сайт: тема | hero,about,services,pricing | dark. Блоки: '+SEC.join(', ')+'. Палитры: '+Object.keys(PAL).join(', ')+'.')}
+ if(m=q.match(/запомни[:,]?\s*(.+?)\s*=\s*(.+)/i)){KB.push([m[1],m[2]]);try{localStorage.setItem('kb',JSON.stringify(KB.slice(KB0.length)))}catch(e){}$('st').textContent=$('st').textContent.replace(/знаний: \d+/,'знаний: '+KB.length);return bot('Запомнил. Теперь я знаю на один ответ больше.')}
+ if(m=q.match(/меня зовут\s+([а-яёa-z-]+)/i)){mem.name=m[1][0].toUpperCase()+m[1].slice(1);try{localStorage.setItem('nm',mem.name)}catch(e){}return bot(`Приятно познакомиться, ${mem.name}!`)}
+ const I=pred(MI,q),nm=mem.name?', '+mem.name:'',cs=search(SN,q),ks=search(KB,q),ask=/(напиши|покажи|пример|как сделать|код)/i.test(q);
+ if(WEB&&/(что такое|кто такой|кто такая|расскажи|где находится|когда|сколько|почему|зачем)/.test(q.toLowerCase())&&ks.s<1&&cs.s<=.8){wiki(q).catch(()=>bot(NOWEB));return}
+ let L=I.label;if(I.p<.5||!I.known){L=cs.s>.8&&cs.s>=ks.s?'code':ks.s>.5?'qa':(I.known&&I.p>=.4?L:'unk')}
+ if(ks.s>=2.5&&ks.s>cs.s&&L!='site'&&!(ask&&cs.s>=1.5))L='qa';if(ask&&cs.s>=1.5&&L!='site')L='code';if(L=='code'&&cs.s<=.5&&ks.s>.8)L='qa';if(L=='qa'&&ks.s<=.5&&cs.s>.8)L='code';
+ switch(L){
+ case'greet':return bot(pick(['Привет'+nm+'! Чем помочь?','Здравствуй'+nm+'! Спрашивай, проси код или сайт.']));
+ case'bye':return bot('Пока'+nm+'! Заходи ещё.');
+ case'thanks':return bot(pick(['Пожалуйста!','Рад помочь!','Обращайся.']));
+ case'who':return bot('Я частный ИИ-помощник, написанный с нуля на JavaScript и обученный прямо в твоём браузере. Без API и готовых моделей. Отвечаю на вопросы по веб-разработке, пишу код и собираю сайты, а ты можешь меня учить.');
+ case'how':return bot('Нормально, нейроны сходятся. А у тебя?');
+ case'joke':return bot(pick(JOKES));
+ case'help':return bot('Умею:\n• отвечать на вопросы по веб-разработке\n• писать готовые куски кода: кнопка, меню, форма, fetch…\n• собирать сайты: «сделай сайт для кофейни», потом правь: «добавь отзывы», «сделай тёмным»\n• учиться типам сайтов: «научи сайт: пекарня | hero,gallery,pricing,contacts | pink»\n• считать (15% от 2400, 12*(3+4)), ставить таймер, вести заметки, делать пароли, подбирать палитры, придумывать слоганы и названия, писать предложение клиенту, называть время и дату\n• смотреть в интернете (после скачивания файла): «найди в интернете …», «курс доллара», «погода в Москве»\n• учиться: «запомни: вопрос = ответ»');
+ case'site':{const r=siteFor(q);last=r;return bot(`Собрал сайт: палитра «${r.pal}», блоки: ${r.secs.join(', ')}.`,{site:r.html})}
+ case'code':if(cs.s>.5)return bot('Вот пример: '+cs.d[0].split(' ')[0],{code:cs.d[1]});break;
+ case'qa':if(ks.s>.5)return bot(ks.d[1]);break}
+ if(cs.s>.5&&(ask||cs.s>ks.s))return bot('Нашёл похожий пример:',{code:cs.d[1]});
+ if(ks.s>.5)return bot(ks.d[1]);
+ if(WEB){wiki(q).catch(()=>bot(NOWEB));return}
+ bot('Пока не знаю ответа. Научи меня: «запомни: вопрос = ответ» или напиши «найди в интернете '+q.slice(0,30)+'». Чтобы я искал сам, включи «🌐 Интернет» в меню.')}
+function grow(){const q=$('q');q.style.height='auto';q.style.height=Math.min(q.scrollHeight,180)+'px'}
+$('q').oninput=grow;$('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+$('send').onclick=()=>send();$('plus').onclick=()=>{$('q').value='запомни: вопрос = ответ';$('q').focus();$('q').setSelectionRange(8,15)};
+$('nc').onclick=()=>{cur=null;renderChat();renderList();document.body.classList.remove('open');$('q').focus()};
+$('mb').onclick=()=>document.body.classList.add('open');$('sbx').onclick=$('ov').onclick=()=>document.body.classList.remove('open');
+$('srch').oninput=renderList;
+$('th').onclick=()=>{const d=R.dataset.theme=='dark'||(!R.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);R.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',R.dataset.theme)}catch(e){}};
+const syncWeb=()=>{$('web').textContent='🌐 Интернет: '+(WEB?'вкл':'выкл');$('lk').textContent=WEB?'🌐 онлайн':'🔒 локально'};
+$('web').onclick=()=>{WEB=!WEB;try{localStorage.setItem('web',WEB?'1':'0')}catch(e){}syncWeb();if(WEB&&!$('web').dataset.n){$('web').dataset.n=1}};syncWeb();
+let sure=0;$('clr').onclick=e=>{if(!sure){sure=1;e.target.textContent='Точно?';setTimeout(()=>{sure=0;e.target.textContent='Очистить всё'},3000);return}sure=0;chats=[];cur=null;save();renderChat();renderList();e.target.textContent='Очистить всё'};
+['Сделай сайт для кофейни','Напиши код для меню','Придумай слоган для кофейни','Подбери палитру для салона','Посчитай 15% от 2400','Таймер на 5 минут','Придумай пароль','Столица Франции','Что умеешь?'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>send(t);$('ch').append(b)});
+try{JSON.parse(localStorage.getItem('sites')||'[]').forEach(e=>SITES.push(e))}catch(e){}
+trainAll();renderChat();renderList();
+</script></body></html>
